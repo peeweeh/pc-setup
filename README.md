@@ -33,8 +33,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/peeweeh/pc-setup/master/omar
 
 **Omarchy** setup opens a menu with 4 options (run once on an installed system):
 1. **Install Light** (core apps, developer tools and fonts)
-2. **Install Heavy** (Light plus VPN, Steam and Discord)
-3. **Install Optimizations** (local Voxtype dictation instead of cloud)
+2. **Install Heavy** (Light plus VPN, Docker, cloud apps, remote desktop and games)
+3. **Install Optimizations** (local Voxtype dictation, privacy defaults and cleanup)
 4. **Install All** (Heavy followed by optimizations)
 
 ---
@@ -77,11 +77,12 @@ bash <(curl -fsSL https://raw.githubusercontent.com/peeweeh/pc-setup/master/omar
 - **Terminal Theme** - Nord color scheme for beautiful terminal
 
 ### Omarchy
-- **Interactive Setup** - Light, Heavy, Optimizations (local dictation), or All, run once after installation
+- **Interactive Setup** - Light, Heavy, Optimizations, or All, run once after installation
 - **Retro terminal UI** - Matrix-rain intro, sheen-flash banner, boot log and a `party` easter egg
-- **Signed Omarchy packages** - Installed with `omarchy-pkg-add`; no AUR builds
-- **Steam with drivers** - Uses Omarchy's gaming installer for graphics libraries
-- **Local dictation option** - Switches Omarchy's dictation to local Voxtype processing
+- **Signed Omarchy packages** - Installed through `omarchy-pkg-add-curated`, with no AUR builds
+- **Mac/Windows parity** - Apps without native packages are mapped to Omarchy web apps
+- **Omarchy-native gaming** - Steam, Heroic, Epic and Lutris use the system's graphics helpers
+- **Confirmed optimizations** - Local Voxtype, telemetry opt-outs, cleanup and firewall check
 - **Isolated tests** - Mocked installer tests in `omarchy/test_install.sh`
 
 ---
@@ -95,7 +96,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/peeweeh/pc-setup/master/omar
 - Internet connection
 
 ### Omarchy
-- Omarchy 4.5 installed on x86_64 or aarch64 hardware
+- Omarchy 4.6 or newer on x86_64 or aarch64 hardware
 - Run as your normal desktop user, not root or with `sudo`
 - Internet connection
 
@@ -214,10 +215,16 @@ Run once on an installed Omarchy system, as your normal user (not root):
 bash <(curl -fsSL https://raw.githubusercontent.com/peeweeh/pc-setup/master/omarchy/install.sh)
 ```
 
-The menu offers Light, Heavy, Optimizations (switches dictation to local Voxtype)
-and All. Packages come from Omarchy's signed repositories through `omarchy-pkg-add`,
-so no AUR builds are needed. Microsoft 365 is intentionally skipped. Apps that have
-no Omarchy package, such as Comet, Perplexity and Raycast, are not included.
+The menu offers Light, Heavy, Optimizations and All. Light installs the core desktop,
+developer, CLI, font and Hermes payload. Packages use Omarchy's curated installer,
+which handles curated apps with its session-aware path and falls back to signed package
+installation for the rest. Heavy adds VPN, Docker, cloud and remote
+desktop web apps, Ollama's GPU backend, monitoring tools, Steam and Omarchy's gaming
+installers. Apps without a signed package are represented by web apps where practical.
+No AUR packages are built. Optimizations require a second confirmation and can change
+user environment settings, empty the trash, prune cached packages and old journal
+entries, and enable ufw if it is not already active and enabled. App installation also
+disables XDG autostart entries created during that run, without deleting their files.
 Failures are reported and the script exits unsuccessfully. Run the isolated tests with:
 
 ```bash
@@ -242,17 +249,32 @@ such as Yogurt have no Windows equivalent in this installer.
 
 ### Omarchy Applications
 
-**Light**: 1Password and CLI, Helium, Brave, Google Chrome, Claude, VS Code, GitHub
-Copilot CLI, Signal, Telegram, Slack, Obsidian, VLC, actionlint, git-delta, Ruff,
-pipx, and Fira Code and Hack Nerd Fonts.
+**Light** includes 1Password and CLI, 7-Zip, UnRAR, Calibre, VLC, Wireshark, VS Code,
+GitHub CLI and Copilot CLI, actionlint, Helium, Brave, Chrome, Signal, Telegram, Slack,
+Claude, ChatGPT desktop, Perplexity, Obsidian, Ollama, common developer CLI tools,
+Python formatters/linters, and Fira Code and Hack Nerd Fonts. Hermes Agent is installed
+through Omarchy's Hermes Desktop helper. Discord, Edge, Pandoc, ShellCheck and the Tmog
+system monitor are included on x86_64 only.
 
-**Heavy** adds Proton VPN and Steam. Discord is installed on x86_64 only because
-Omarchy does not publish it for aarch64.
+**Heavy** adds Proton VPN, Docker/Compose/Buildx, Remmina and FreeRDP, hardware
+monitoring, and Steam. On x86_64 it also runs Omarchy's Heroic, Epic and Lutris gaming
+installers; Ollama selects CUDA on NVIDIA systems and Vulkan otherwise. Hardware
+monitoring tools not published for aarch64 are skipped there.
 
-**Optimizations** switches dictation to local Voxtype and downloads its model.
+Web apps cover Postman, Proton Mail and Drive, Google Drive, Microsoft Teams and
+OneDrive, Figma and Amazon WorkSpaces. Omarchy's existing WhatsApp and Zoom launchers
+are reused when present. Teams and OneDrive are included, but Outlook, Word, Excel and
+PowerPoint are not part of the Mac/Windows payload being mirrored.
 
-Microsoft 365 is intentionally skipped. Apps without an Omarchy package are not
-included.
+**Optimizations** switch dictation to local Voxtype, set .NET and PowerShell telemetry
+opt-outs, set the screenshot folder to `~/Documents/Screenshots`, flush DNS, empty the
+trash, prune uninstalled package cache and journals older than 14 days, and ensure the
+ufw service is active and enabled. New XDG autostart entries are disabled via user
+overrides. Options 3 and 4 ask for confirmation before making these changes.
+
+There is no AUR fallback: apps without a signed package or practical web equivalent
+(including Comet, Beeper, Raycast, DevToys, SourceTree and Warp Terminal) are omitted.
+Python 3.15 and macOS-only utilities such as CocoaPods are also unavailable here.
 
 ### macOS Applications
 
@@ -452,16 +474,19 @@ as needed - run the script as your normal user, not with `sudo` in front of it.
 #### `omarchy/install.sh` (One-Time Setup)
 Interactive setup for an installed Omarchy system:
 - Refuses to run as root and stops when Omarchy commands are unavailable
-- Installs each package separately with `omarchy-pkg-add`
-- Uses `omarchy-install-gaming-steam` for Steam and graphics libraries
-- Uses `omarchy-install-dictation-voxtype` for local dictation
+- Installs each package separately through `omarchy-pkg-add-curated`
+- Uses Omarchy's Hermes, font, web-app, Steam and gaming helpers
+- Provides Light, Heavy, Optimizations and All tiers, plus the shared `party` easter egg
+- Confirms before optimizations; writes reversible session settings and reports system cleanup
+- Disables only new XDG autostart entries using user-level overrides
 - Reports failed packages and exits nonzero
 
 **Runtime**: depends on package downloads
 
 #### `omarchy/test_install.sh` (Mocked Tests)
 Checks each menu option, architecture-specific packages, failure reporting, invalid
-input, the non-Omarchy guard, and the absence of Microsoft 365 packages. Run with:
+input, web app mappings, helper failures, opt-in optimizations, autostart handling and
+the Omarchy preflight checks. Run with:
 
 ```bash
 bash omarchy/test_install.sh
@@ -487,8 +512,8 @@ arrays and Heavy classification in `windows_install.ps1`.
 ### Omarchy
 
 **Modify Packages**: Edit the `light_packages`, `heavy_packages` and
-`heavy_x86_packages` arrays in `omarchy/install.sh`. Check each package in Omarchy's
-repository for both architectures before adding it.
+architecture-specific package arrays and web-app lists in `omarchy/install.sh`. Check
+signed-repository availability on both architectures before adding packages.
 
 ## 🔒 Privacy & Security
 
@@ -541,9 +566,10 @@ encore.
 
 ### Omarchy
 - **Run once as your normal user** - Don't use `sudo`
-- **Microsoft 365 is skipped** by this script
-- **Discord is x86_64 only** - Omarchy doesn't publish it for aarch64
-- **Local dictation downloads a model** - Optimizations option downloads Voxtype's model
+- **No AUR builds** - package installs use signed repositories; unsupported apps are omitted or mapped to web apps
+- **Architecture differences** - Discord, Edge, Pandoc, ShellCheck, Tmog and some monitoring/gaming tools are x86_64-only
+- **Optimizations are optional and confirmed** - includes trash/cache/journal cleanup and ufw activation if needed
+- **Voxtype may download a model** - the optimizations option switches dictation to local processing
 
 ## 🤝 Contributing
 

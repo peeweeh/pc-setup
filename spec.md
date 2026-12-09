@@ -356,28 +356,41 @@ powershell.exe -ExecutionPolicy Bypass -File ".\win\windows_optimize.ps1" -Resto
 
 ## Section 3: Omarchy Setup (omarchy/install.sh)
 
-One-time setup for an installed Omarchy 4.5 system. Run it as the desktop user
-(not root). It refuses to run where `omarchy-pkg-add` is unavailable.
+One-time setup for Omarchy 4.6 or newer. Run as the desktop user (not root).
+The script requires the Omarchy package, web-app, Hermes and font helpers and refuses
+to continue if they are unavailable.
 
-**Menu:** Light, Heavy, Optimizations (local Voxtype dictation) and All.
+**Menu:** Light, Heavy, Optimizations and All. The menu also supports the shared
+`party` easter egg. Options 3 and 4 confirm before applying optimizations.
 
-- **Light** installs signed Omarchy-repository packages with `omarchy-pkg-add`:
-  1Password and CLI, Helium, Brave, Chrome, Claude, VS Code, GitHub Copilot CLI,
-  Signal, Telegram, Slack, Obsidian, VLC, actionlint, git-delta, ruff, pipx and the
-  Fira Code and Hack Nerd Fonts.
-- **Heavy** adds Proton VPN, Steam (through `omarchy-install-gaming-steam`, which
-  selects the graphics drivers) and Discord on x86_64 only.
-- **Optimizations** runs `omarchy-install-dictation-voxtype`, which replaces Omarchy's
-  fresh-install cloud dictation with local processing and downloads a model.
-- Microsoft 365 is intentionally skipped. Apps without an Omarchy package (Comet,
-  Perplexity, Raycast and similar) are omitted.
+- **Light** installs signed-repository packages through `omarchy-pkg-add-curated`,
+  which uses Omarchy's session-aware path for curated apps and falls back to the regular
+  signed package helper for the rest. It includes 1Password, browsers, communication,
+  AI/productivity, developer tools, CLI utilities, Python linters and formatters, and
+  Fira Code/Hack Nerd Fonts. It installs Hermes through `omarchy-install-hermes-cli`
+  and sets FiraCode Nerd Font Mono through `omarchy-font-set`. Discord, Edge, Pandoc,
+  ShellCheck and Tmog are x86_64-only.
+- **Heavy** adds Proton VPN, Docker/Compose/Buildx, Remmina/FreeRDP, monitoring tools,
+  Steam through Omarchy's graphics installer, and Omarchy's Heroic/Epic/Lutris installers
+  on x86_64. Ollama's GPU backend selects CUDA on NVIDIA and Vulkan otherwise.
+- **Web apps** provide Postman, Proton Mail/Drive, Google Drive, Teams, OneDrive, Figma
+  and Amazon WorkSpaces. Existing Omarchy WhatsApp and Zoom launchers are reused.
+  Outlook, Word, Excel and PowerPoint are not installed because they are outside the
+  Mac/Windows payload being mirrored.
+- **Optimizations** select local Voxtype dictation, set .NET and PowerShell telemetry
+  opt-outs, use `~/Documents/Screenshots`, flush DNS, empty the trash, prune the package
+  cache and journal entries older than 14 days, and ensure ufw is active and enabled.
+  New XDG autostart entries are disabled via user-level overrides rather than deleted.
+- There is no AUR fallback. Apps without a signed package or practical web equivalent
+  are omitted; Python 3.15 and macOS-only utilities are unavailable.
 
-Each package is installed separately, failures are listed at the end, and the script
-exits unsuccessfully. VS Code extensions remain managed by VS Code profiles.
+Failures are reported and make the script exit unsuccessfully. VS Code extensions remain
+managed by VS Code profiles.
 
-Tests: `bash omarchy/test_install.sh` runs the menu, architecture-specific, failure,
-and non-Omarchy cases using mocked Omarchy commands. Actual installation on Omarchy
-has not been run from this macOS workspace.
+Tests: `bash omarchy/test_install.sh` covers menu selection, package and architecture
+mapping, web apps, helper failures, opt-in optimizations, autostart overrides, and
+preflight checks with mocked commands. Real package installation and system optimization
+were not run during development.
 
 ---
 
@@ -395,7 +408,7 @@ pc-setup/
 │   ├── spec.md                 # macOS-specific documentation
 │   ├── brew_install.sh         # Homebrew application installation
 │   └── mac_optimize.sh         # Performance, UI & privacy hardening
-├── omarchy/                     # Omarchy 4.5 one-time setup
+├── omarchy/                     # Omarchy 4.6+ one-time setup
 │   ├── install.sh              # Interactive installer
 │   └── test_install.sh         # Mocked installer tests
 └── win/                        # Windows setup scripts
